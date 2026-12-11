@@ -1,3 +1,3 @@
--keepclassmembers class com.aafotocopy.kasir.MainActivity$AndroidBridge {
+-keepclassmembers class com.azzkafotocopy.kasir.MainActivity$AndroidBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
