@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.AzzkaFotoCopy" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#111111</item>
+        <item name="android:navigationBarColor">#F2F2F7</item>
+    </style>
+</resources>
