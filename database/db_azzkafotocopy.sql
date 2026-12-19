@@ -9,6 +9,8 @@ CREATE DATABASE IF NOT EXISTS `db_azzkafotocopy`
 
 USE `db_azzkafotocopy`;
 
+SET NAMES utf8mb4;
+
 -- 1. Pengaturan Toko
 CREATE TABLE IF NOT EXISTS `store_settings` (
   `id` INT UNSIGNED NOT NULL PRIMARY KEY DEFAULT 1,
@@ -24,7 +26,7 @@ CREATE TABLE IF NOT EXISTS `store_settings` (
   `default_price_mode` ENUM('auto', 'ecer', 'grosir') NOT NULL DEFAULT 'auto',
   `logo_path` VARCHAR(255) NOT NULL DEFAULT 'assets/img/logo-azzka.png',
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Pengguna / Kasir
 CREATE TABLE IF NOT EXISTS `users` (
@@ -35,7 +37,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role` ENUM('owner', 'admin', 'kasir') NOT NULL DEFAULT 'kasir',
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Kategori Barang & Jasa
 CREATE TABLE IF NOT EXISTS `categories` (
@@ -46,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
   `is_service` TINYINT(1) NOT NULL DEFAULT 0,
   `sort_order` INT NOT NULL DEFAULT 0,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Barang & Jasa
 CREATE TABLE IF NOT EXISTS `products` (
@@ -73,7 +75,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   INDEX `idx_products_name` (`name`),
   INDEX `idx_products_category` (`category_id`),
   CONSTRAINT `fk_products_category` FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Pelanggan
 CREATE TABLE IF NOT EXISTS `customers` (
@@ -84,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `customer_type` ENUM('umum', 'grosir', 'instansi') NOT NULL DEFAULT 'umum',
   `notes` TEXT DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Supplier
 CREATE TABLE IF NOT EXISTS `suppliers` (
@@ -94,7 +96,7 @@ CREATE TABLE IF NOT EXISTS `suppliers` (
   `address` VARCHAR(255) DEFAULT NULL,
   `notes` TEXT DEFAULT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Shift Kasir
 CREATE TABLE IF NOT EXISTS `cashier_shifts` (
@@ -109,7 +111,7 @@ CREATE TABLE IF NOT EXISTS `cashier_shifts` (
   `notes` TEXT DEFAULT NULL,
   `status` ENUM('open', 'closed') NOT NULL DEFAULT 'open',
   CONSTRAINT `fk_shift_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Transaksi Penjualan
 CREATE TABLE IF NOT EXISTS `transactions` (
@@ -139,7 +141,7 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   CONSTRAINT `fk_tx_shift` FOREIGN KEY (`shift_id`) REFERENCES `cashier_shifts`(`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_tx_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_tx_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 9. Detail Item Transaksi
 CREATE TABLE IF NOT EXISTS `transaction_items` (
@@ -158,7 +160,7 @@ CREATE TABLE IF NOT EXISTS `transaction_items` (
   `profit` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   CONSTRAINT `fk_ti_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions`(`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_ti_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10. Pembayaran Piutang / Kasbon
 CREATE TABLE IF NOT EXISTS `debt_payments` (
@@ -171,7 +173,7 @@ CREATE TABLE IF NOT EXISTS `debt_payments` (
   `notes` VARCHAR(255) DEFAULT NULL,
   `paid_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_dp_tx` FOREIGN KEY (`transaction_id`) REFERENCES `transactions`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 11. Pembelian / Kulakan dari Supplier
 CREATE TABLE IF NOT EXISTS `purchases` (
@@ -185,7 +187,7 @@ CREATE TABLE IF NOT EXISTS `purchases` (
   `notes` TEXT DEFAULT NULL,
   `purchased_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT `fk_pur_sup` FOREIGN KEY (`supplier_id`) REFERENCES `suppliers`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `purchase_items` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -197,7 +199,7 @@ CREATE TABLE IF NOT EXISTS `purchase_items` (
   `subtotal` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
   CONSTRAINT `fk_pi_purchase` FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_pi_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 12. Kartu Stok & Stock Opname
 CREATE TABLE IF NOT EXISTS `stock_movements` (
@@ -213,7 +215,7 @@ CREATE TABLE IF NOT EXISTS `stock_movements` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX `idx_sm_prod` (`product_id`, `created_at`),
   CONSTRAINT `fk_sm_prod` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13. Pengeluaran Operasional & Kas Laci
 CREATE TABLE IF NOT EXISTS `expenses` (
@@ -227,7 +229,7 @@ CREATE TABLE IF NOT EXISTS `expenses` (
   `notes` TEXT DEFAULT NULL,
   `expense_date` DATE NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- SEED DATA AWAL

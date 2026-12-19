@@ -8,10 +8,12 @@ declare(strict_types=1);
 date_default_timezone_set('Asia/Jakarta');
 
 $hostHeader = $_SERVER['HTTP_HOST'] ?? '';
+$hostNoPort = explode(':', $hostHeader)[0];
 $isLocalEnv = (PHP_SAPI === 'cli')
-    || str_contains($hostHeader, 'localhost')
-    || str_contains($hostHeader, '127.0.0.1')
-    || str_starts_with($hostHeader, '192.168.');
+    || (strpos($hostNoPort, 'localhost') !== false)
+    || (strpos($hostNoPort, '127.0.0.1') !== false)
+    || (strncmp($hostNoPort, '192.168.', 8) === 0)
+    || (strncmp($hostNoPort, '10.', 3) === 0);
 
 if ($isLocalEnv) {
     define('DB_HOST', '127.0.0.1');
@@ -54,6 +56,7 @@ function getPDO(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_TIMEOUT => 5,
     ];
 
     try {
@@ -70,6 +73,9 @@ function getPDO(): PDO
 
 function jsonResponse(array $payload, int $status = 200): void
 {
+    if (ob_get_level() > 0 && ob_get_length()) {
+        ob_clean();
+    }
     setApiHeaders();
     http_response_code($status);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

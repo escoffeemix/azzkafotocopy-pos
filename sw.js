@@ -1,22 +1,37 @@
-const CACHE_NAME = 'azzka-fotocopy-v3.0.3';
+const CACHE_NAME = 'azzka-fotocopy-v3.0.4';
 const SHELL_ASSETS = [
   './',
   './index.php',
   './manifest.json',
-  './assets/css/ios-pos.css?v=3.0.2',
-  './assets/js/icons.js?v=3.0.2',
-  './assets/js/app.js?v=3.0.2',
-  './assets/js/voice-parser.js?v=3.0.2',
-  './assets/js/views-extra.js?v=3.0.2',
+  './assets/css/ios-pos.css?v=3.0.4',
+  './assets/js/icons.js?v=3.0.4',
+  './assets/js/app.js?v=3.0.4',
+  './assets/js/voice-parser.js?v=3.0.4',
+  './assets/js/views-extra.js?v=3.0.4',
   './assets/img/logo-azzka.png',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
   './assets/img/apple-touch-icon.png'
 ];
 
+function isHtmlAssetResponse(res) {
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  return ct.includes('text/html');
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        SHELL_ASSETS.map(async (asset) => {
+          const res = await fetch(asset, { cache: 'no-cache', credentials: 'same-origin' });
+          if (!res || !res.ok) return;
+          const isPage = asset === './' || asset === './index.php';
+          if (!isPage && isHtmlAssetResponse(res)) return;
+          await cache.put(asset, res);
+        })
+      );
+    }).then(() => self.skipWaiting())
   );
 });
 
@@ -33,6 +48,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
   if (req.mode === 'navigate') {
     // Always load the latest app shell. URL hashes are not sent to the server.
     event.respondWith(
@@ -42,21 +59,22 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
   if (url.pathname.includes('/api/')) {
     // Network first for API calls
     event.respondWith(
-      fetch(req).catch(() => new Response(JSON.stringify({ ok: false, offline: true, error: 'Sedang offline' }), {
+      fetch(req).catch(() => new Response(JSON.stringify({ ok: false, offline: true, error: 'Tidak dapat terhubung ke server' }), {
         headers: { 'Content-Type': 'application/json' }
       }))
     );
     return;
   }
 
-  // Stale-while-revalidate for static assets
+  // Stale-while-revalidate for static assets; never cache challenge HTML as JS/CSS/image
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req).then((networkRes) => {
-        if (networkRes && networkRes.status === 200) {
+        if (networkRes && networkRes.status === 200 && !isHtmlAssetResponse(networkRes)) {
           const clone = networkRes.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, clone));
         }

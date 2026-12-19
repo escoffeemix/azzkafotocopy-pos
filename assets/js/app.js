@@ -20,6 +20,7 @@
       lowStockProducts: [],
       lanIps: [],
       dashboardToday: {},
+      serverError: null,
 
       // POS state
       posSearch: '',
@@ -84,7 +85,16 @@
       let data;
       try {
         data = JSON.parse(raw);
+        sessionStorage.removeItem('azzka_aes_reload');
       } catch (_) {
+        const looksLikeHostChallenge = raw.includes('/aes.js') || raw.includes('__test');
+        if (looksLikeHostChallenge) {
+          const tries = Number(sessionStorage.getItem('azzka_aes_reload') || '0');
+          if (tries < 2) {
+            sessionStorage.setItem('azzka_aes_reload', String(tries + 1));
+            global.location.reload();
+          }
+        }
         throw new Error('Server mengembalikan respons non-JSON (coba refresh halaman)');
       }
       if (!res.ok || data.ok === false) {
@@ -96,6 +106,7 @@
     async refreshAll(silent = false) {
       try {
         const data = await this.api('api/bootstrap.php');
+        this.state.serverError = null;
         this.state.settings = data.settings || {};
         this.state.categories = data.categories || [];
         this.state.products = data.products || [];
@@ -117,7 +128,9 @@
         this.renderCurrentView();
         if (!silent) this.toast('Data terbaru dimuat', '🔄');
       } catch (err) {
-        this.toast(err.message, '⚠️');
+        this.state.serverError = err.message || 'Gagal terhubung ke server';
+        this.renderCurrentView();
+        this.toast(this.state.serverError, '⚠️');
       }
     },
 
@@ -675,14 +688,24 @@
             </div>
           </button>
         `;
-      }).join('') : `
+      }).join('') : (this.state.serverError && !this.state.products.length ? `
+        <div class="ios-card" style="grid-column:1/-1;text-align:center;padding:34px 16px;">
+          <div style="color:var(--label-tertiary);margin-bottom:8px;">${Icon('alert', 32)}</div>
+          <div style="font-weight:800;margin-bottom:4px;">Gagal Terhubung ke Server</div>
+          <div style="color:var(--label-secondary);font-size:13px;margin-bottom:14px;">${this.esc(this.state.serverError)}</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="ios-btn ios-btn-primary" onclick="App.refreshAll()">${Icon('refresh', 15)} Coba Hubungkan Lagi</button>
+            ${global.AndroidBridge && typeof global.AndroidBridge.configureServer === 'function' ? `<button class="ios-btn ios-btn-secondary" onclick="window.AndroidBridge.configureServer()">${Icon('settings', 15)} Ubah Server</button>` : ''}
+          </div>
+        </div>
+      ` : `
         <div class="ios-card" style="grid-column:1/-1;text-align:center;padding:34px 16px;">
           <div style="color:var(--label-tertiary);margin-bottom:8px;">${Icon('search', 32)}</div>
           <div style="font-weight:700;margin-bottom:4px;">Barang tidak ditemukan</div>
           <div style="color:var(--label-secondary);font-size:13px;margin-bottom:14px;">Coba ubah kata kunci atau tambahkan barang baru sekaligus.</div>
           <button class="ios-btn ios-btn-primary" onclick="App.navigate('bulk_input')">${Icon('plus', 15)} Input Barang Baru</button>
         </div>
-      `;
+      `);
 
       const cartLinesHtml = totals.lines.length ? totals.lines.map((line, idx) => `
         <div class="cart-item-row">

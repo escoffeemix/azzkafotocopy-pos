@@ -8,12 +8,15 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.speech.RecognizerIntent
+import android.text.TextUtils
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.*
@@ -37,9 +40,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private val prefsName = "azzka_fotocopy_prefs"
     private val keyServerUrl = "server_url"
+    private val keyUrlVersion = "server_url_version"
+    private val currentUrlVersion = 2
     private val defaultUrl = "https://azzkafc.freedev.app/#pos"
-    private val appHost = "azzkafc.freedev.app"
-    private var lastMainFrameError: String? = null
+    private var hasMainFrameError = false
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
 
@@ -99,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         settings.allowFileAccess = true
         settings.allowContentAccess = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
         settings.builtInZoomControls = false
@@ -124,8 +128,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val uri = request?.url
                 if (uri != null && (uri.scheme == "http" || uri.scheme == "https")) {
-                    val host = uri.host
-                    if (host != appHost && host != null) {
+                    if (!isAllowedInAppHost(uri.host)) {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
                         return true
                     }
@@ -133,10 +136,16 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                if (url != null && url != "about:blank" && !url.startsWith("data:")) {
+                    hasMainFrameError = false
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 swipeRefresh.isRefreshing = false
-                lastMainFrameError = null
-                Log.i("AzzkaWebView", "Page finished: $url")
+                CookieManager.getInstance().flush()
+                Log.i("AzzkaWebView", "Page finished: $url (hasError=$hasMainFrameError)")
             }
 
             override fun onReceivedHttpError(
@@ -146,11 +155,13 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request?.isForMainFrame == true) {
                     val status = errorResponse?.statusCode ?: 0
-                    val message = "Server mengembalikan HTTP $status"
-                    lastMainFrameError = message
-                    swipeRefresh.isRefreshing = false
-                    Log.e("AzzkaWebView", "$message untuk ${request.url}")
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                    if (status >= 500 || status == 404) {
+                        val message = "Server mengembalikan HTTP $status"
+                        hasMainFrameError = true
+                        swipeRefresh.isRefreshing = false
+                        Log.e("AzzkaWebView", "$message untuk ${request.url}")
+                        showConnectionErrorPage(request.url?.toString() ?: getSavedServerUrl(), message)
+                    }
                 }
             }
 
@@ -158,17 +169,23 @@ class MainActivity : AppCompatActivity() {
                 if (request?.isForMainFrame == true) {
                     swipeRefresh.isRefreshing = false
                     val description = error?.description?.toString() ?: "Koneksi gagal"
-                    val message = "Gagal memuat halaman: $description"
-                    lastMainFrameError = message
-                    Log.e("AzzkaWebView", "$message (${error?.errorCode}) URL=${request.url}")
-                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                    val failingUrl = request.url?.toString() ?: getSavedServerUrl()
+                    val message = "Gagal terhubung ke server ($description)"
+                    hasMainFrameError = true
+                    Log.e("AzzkaWebView", "$message (${error?.errorCode}) URL=$failingUrl")
+                    showConnectionErrorPage(failingUrl, message)
                 }
             }
 
-            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: android.net.http.SslError?) {
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                hasMainFrameError = true
+                swipeRefresh.isRefreshing = false
                 Log.e("AzzkaWebView", "SSL error: $error")
-                Toast.makeText(this@MainActivity, "Sertifikat HTTPS tidak valid", Toast.LENGTH_LONG).show()
                 handler?.cancel()
+                showConnectionErrorPage(
+                    getSavedServerUrl(),
+                    "Koneksi HTTPS/SSL gagal diverifikasi. Coba gunakan HTTP atau cek tanggal/jam HP Anda."
+                )
             }
         }
 
@@ -187,7 +204,9 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                swipeRefresh.isRefreshing = newProgress < 100
+                if (newProgress >= 100) {
+                    swipeRefresh.isRefreshing = false
+                }
             }
 
             override fun onPermissionRequest(request: PermissionRequest?) {
@@ -216,7 +235,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         swipeRefresh.setOnRefreshListener {
-            webView.reload()
+            loadCurrentServer()
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -225,42 +244,125 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        loadCurrentServer()
+    }
+
+    private fun isAllowedInAppHost(host: String?): Boolean {
+        if (host.isNullOrBlank()) return false
+        val savedHost = try {
+            Uri.parse(getSavedServerUrl()).host
+        } catch (_: Exception) {
+            null
+        }
+        return host.equals("azzkafc.freedev.app", ignoreCase = true)
+            || host.equals("www.azzkafc.freedev.app", ignoreCase = true)
+            || (savedHost != null && host.equals(savedHost, ignoreCase = true))
+            || host == "localhost"
+            || host == "127.0.0.1"
+            || host.startsWith("192.168.")
+            || host.startsWith("10.")
+    }
+
+    private fun loadCurrentServer() {
         val savedUrl = getSavedServerUrl()
         if (savedUrl.isBlank()) {
-            showServerConfigDialog("Masukkan alamat Server XAMPP AZZKA FOTOCOPY (contoh: http://192.168.1.8/azzkafc/)")
+            showServerConfigDialog("Masukkan alamat server AZZKA FOTOCOPY (contoh: $defaultUrl)")
         } else {
+            hasMainFrameError = false
             webView.loadUrl(savedUrl)
         }
     }
 
     private fun getSavedServerUrl(): String {
         val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
-        return prefs.getString(keyServerUrl, defaultUrl) ?: defaultUrl
+        val storedVersion = prefs.getInt(keyUrlVersion, 1)
+        var current = prefs.getString(keyServerUrl, defaultUrl) ?: defaultUrl
+        if (storedVersion < currentUrlVersion) {
+            if (current.isBlank() ||
+                current.contains("192.168.1.8/azzkafc") ||
+                current.contains("192.168.1.8/fotocopyg1") ||
+                current.contains("aafcskmg1.freedev.app")
+            ) {
+                current = defaultUrl
+            }
+            prefs.edit()
+                .putString(keyServerUrl, current)
+                .putInt(keyUrlVersion, currentUrlVersion)
+                .apply()
+        }
+        return current
     }
 
     private fun saveServerUrl(url: String) {
-        val normalized = if (url.startsWith("http://") || url.startsWith("https://")) url else "http://$url"
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return
+        val normalized = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "https://$trimmed"
         getSharedPreferences(prefsName, Context.MODE_PRIVATE)
             .edit()
             .putString(keyServerUrl, normalized)
+            .putInt(keyUrlVersion, currentUrlVersion)
             .apply()
+        hasMainFrameError = false
         webView.loadUrl(normalized)
+    }
+
+    private fun showConnectionErrorPage(failingUrl: String, reason: String) {
+        val safeUrl = TextUtils.htmlEncode(failingUrl)
+        val safeReason = TextUtils.htmlEncode(reason)
+        val html = """
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+                body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #F2F2F7; color: #111111; }
+                .card { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 20px; padding: 24px 20px; border: 1px solid rgba(0,0,0,0.1); box-shadow: 0 12px 32px rgba(0,0,0,0.08); text-align: center; }
+                .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(17,17,17,0.08); font-size: 12px; font-weight: 700; margin-bottom: 12px; }
+                h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; }
+                p { margin: 0 0 12px; font-size: 13.5px; color: #525256; line-height: 1.5; }
+                .url { font-family: monospace; font-size: 12px; background: #F2F2F7; padding: 8px 10px; border-radius: 10px; word-break: break-all; margin-bottom: 16px; color: #111111; }
+                .btn { display: block; width: 100%; padding: 13px 16px; border-radius: 12px; border: none; font-size: 14px; font-weight: 700; margin-bottom: 9px; cursor: pointer; }
+                .btn-primary { background: #111111; color: #FFFFFF; }
+                .btn-secondary { background: #E8E8ED; color: #111111; }
+              </style>
+            </head>
+            <body>
+              <div class="card">
+                <div class="badge">AZZKA FOTOCOPY POS</div>
+                <h2>Tidak Terhubung ke Server</h2>
+                <p>$safeReason</p>
+                <div class="url">$safeUrl</div>
+                <button class="btn btn-primary" onclick="AndroidBridge.reloadPage()">Coba Hubungkan Lagi</button>
+                <button class="btn btn-secondary" onclick="AndroidBridge.useDefaultOnlineServer()">Pakai Server Online (azzkafc.freedev.app)</button>
+                <button class="btn btn-secondary" onclick="AndroidBridge.configureServer()">Ubah Alamat Server / IP Lokal</button>
+              </div>
+            </body>
+            </html>
+        """.trimIndent()
+        webView.post {
+            webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        }
     }
 
     private fun showServerConfigDialog(subtitle: String) {
         val input = EditText(this).apply {
             setText(getSavedServerUrl())
-            hint = "http://192.168.1.8/azzkafc/"
+            hint = defaultUrl
         }
         AlertDialog.Builder(this)
             .setTitle("Server AZZKA FOTOCOPY")
             .setMessage(subtitle)
             .setView(input)
             .setPositiveButton("Hubungkan") { _, _ ->
-                saveServerUrl(input.text.toString().trim())
+                saveServerUrl(input.text.toString())
+            }
+            .setNeutralButton("Server Online") { _, _ ->
+                saveServerUrl(defaultUrl)
             }
             .setNegativeButton("Muat Ulang") { _, _ ->
-                webView.loadUrl(getSavedServerUrl())
+                loadCurrentServer()
             }
             .show()
     }
@@ -353,6 +455,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
         @JavascriptInterface
         fun startVoiceInput(lang: String?) {
             runOnUiThread {
@@ -382,8 +485,27 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun configureServer() {
             runOnUiThread {
-                showServerConfigDialog("Ubah alamat server XAMPP AZZKA FOTOCOPY:")
+                showServerConfigDialog("Masukkan alamat server AZZKA FOTOCOPY (Online atau IP XAMPP):")
             }
+        }
+
+        @JavascriptInterface
+        fun useDefaultOnlineServer() {
+            runOnUiThread {
+                saveServerUrl(defaultUrl)
+            }
+        }
+
+        @JavascriptInterface
+        fun reloadPage() {
+            runOnUiThread {
+                loadCurrentServer()
+            }
+        }
+
+        @JavascriptInterface
+        fun getServerUrl(): String {
+            return getSavedServerUrl()
         }
 
         @JavascriptInterface

@@ -996,6 +996,7 @@
                 <a class="ios-btn ios-btn-sm ios-btn-secondary" style="text-decoration:none;" href="api/settings.php?action=export_products_csv">${Icon('download', 14)} Export Barang CSV</a>
                 <a class="ios-btn ios-btn-sm ios-btn-secondary" style="text-decoration:none;" href="api/settings.php?action=export_transactions_csv">${Icon('download', 14)} Export Penjualan CSV</a>
                 <a class="ios-btn ios-btn-sm ios-btn-soft" style="text-decoration:none;" href="api/settings.php?action=backup_json">${Icon('download', 14)} Backup JSON</a>
+                ${window.AndroidBridge && typeof window.AndroidBridge.configureServer === 'function' ? `<button class="ios-btn ios-btn-sm ios-btn-secondary" onclick="window.AndroidBridge.configureServer()">${Icon('settings', 14)} Server APK</button>` : ''}
               </div>
             </div>
           </div>

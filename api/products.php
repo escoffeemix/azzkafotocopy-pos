@@ -10,7 +10,7 @@ setApiHeaders();
 $pdo = getPDO();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-function resolveCategoryId(PDO $pdo, mixed $catId, ?string $catName): ?int
+function resolveCategoryId(PDO $pdo, $catId, ?string $catName): ?int
 {
     if (!empty($catId) && is_numeric($catId)) {
         return (int)$catId;
