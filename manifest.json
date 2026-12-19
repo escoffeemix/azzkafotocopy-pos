@@ -2,7 +2,7 @@
   "name": "AZZKA FOTOCOPY - FotoCopy & ATK",
   "short_name": "AZZKA FOTOCOPY",
   "description": "Aplikasi Kasir Pintar iOS-Style untuk AZZKA FOTOCOPY - Pusat Fotocopy, Percetakan & ATK",
-  "start_url": "./index.php",
+  "start_url": "./index.php#pos",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

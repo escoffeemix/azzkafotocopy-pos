@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azzka-fotocopy-v3.0.2';
+const CACHE_NAME = 'azzka-fotocopy-v3.0.3';
 const SHELL_ASSETS = [
   './',
   './index.php',
@@ -33,6 +33,15 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (req.mode === 'navigate') {
+    // Always load the latest app shell. URL hashes are not sent to the server.
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches.match(req).then((cached) => cached || caches.match('./index.php'))
+      )
+    );
+    return;
+  }
   if (url.pathname.includes('/api/')) {
     // Network first for API calls
     event.respondWith(

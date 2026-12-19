@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.speech.RecognizerIntent
+import android.util.Log
 import android.view.ViewGroup
 import android.webkit.*
 import android.widget.EditText
@@ -36,7 +37,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private val prefsName = "azzka_fotocopy_prefs"
     private val keyServerUrl = "server_url"
-    private val defaultUrl = "http://192.168.1.8/azzkafc/"
+    private val defaultUrl = "https://azzkafc.freedev.app/#pos"
+    private val appHost = "azzkafc.freedev.app"
+    private var lastMainFrameError: String? = null
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
 
@@ -96,9 +99,19 @@ class MainActivity : AppCompatActivity() {
         settings.allowFileAccess = true
         settings.allowContentAccess = true
         settings.mediaPlaybackRequiresUserGesture = false
-        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
+        settings.builtInZoomControls = false
+        settings.displayZoomControls = false
+        settings.setSupportZoom(true)
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.allowUniversalAccessFromFileURLs = false
+        settings.allowFileAccessFromFileURLs = false
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
 
@@ -109,24 +122,84 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     return true
                 }
+                val uri = request?.url
+                if (uri != null && (uri.scheme == "http" || uri.scheme == "https")) {
+                    val host = uri.host
+                    if (host != appHost && host != null) {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        return true
+                    }
+                }
                 return false
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 swipeRefresh.isRefreshing = false
+                lastMainFrameError = null
+                Log.i("AzzkaWebView", "Page finished: $url")
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    val status = errorResponse?.statusCode ?: 0
+                    val message = "Server mengembalikan HTTP $status"
+                    lastMainFrameError = message
+                    swipeRefresh.isRefreshing = false
+                    Log.e("AzzkaWebView", "$message untuk ${request.url}")
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                }
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                 if (request?.isForMainFrame == true) {
                     swipeRefresh.isRefreshing = false
-                    showServerConfigDialog("Gagal terhubung ke server: ${getSavedServerUrl()}")
+                    val description = error?.description?.toString() ?: "Koneksi gagal"
+                    val message = "Gagal memuat halaman: $description"
+                    lastMainFrameError = message
+                    Log.e("AzzkaWebView", "$message (${error?.errorCode}) URL=${request.url}")
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
+            }
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: android.net.http.SslError?) {
+                Log.e("AzzkaWebView", "SSL error: $error")
+                Toast.makeText(this@MainActivity, "Sertifikat HTTPS tidak valid", Toast.LENGTH_LONG).show()
+                handler?.cancel()
             }
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                if (consoleMessage == null) return false
+                val message = "${consoleMessage.sourceId()}:${consoleMessage.lineNumber()} ${consoleMessage.message()}"
+                when (consoleMessage.messageLevel()) {
+                    ConsoleMessage.MessageLevel.ERROR,
+                    ConsoleMessage.MessageLevel.WARNING ->
+                        Log.w("AzzkaWebViewConsole", message)
+                    else ->
+                        Log.d("AzzkaWebViewConsole", message)
+                }
+                return false
+            }
+
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                swipeRefresh.isRefreshing = newProgress < 100
+            }
+
             override fun onPermissionRequest(request: PermissionRequest?) {
-                request?.grant(request.resources)
+                val allowed = request?.resources?.filter {
+                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                        it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                }?.toTypedArray() ?: emptyArray()
+                if (allowed.isNotEmpty()) {
+                    request?.grant(allowed)
+                } else {
+                    request?.deny()
+                }
             }
 
             override fun onShowFileChooser(
