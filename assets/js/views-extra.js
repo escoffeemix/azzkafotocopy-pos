@@ -948,7 +948,7 @@
         <div class="grid-2">
           <div class="ios-card">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
-              <img src="${App.esc(s.logo_path || 'assets/img/logo-azzka.png')}" alt="Logo" style="width:52px;height:52px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--separator-strong);">
+              <img src="${App.esc(App.getLogoUrl())}" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Logo" style="width:52px;height:52px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--separator-strong);flex-shrink:0;">
               <div>
                 <h3 style="margin:0;font-size:17px;">Profil Toko &amp; Struk</h3>
                 <div style="font-size:12px;color:var(--label-secondary);">Perubahan langsung terlihat pada preview struk</div>

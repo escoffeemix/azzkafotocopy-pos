@@ -51,6 +51,7 @@
       this.restoreSavedUser();
       this.restoreCartDraft();
       this.restoreBulkDraft();
+      this.updateBrandUI();
       this.registerPWA();
 
       await this.refreshAll(true);
@@ -233,11 +234,19 @@
       backdrop.style.display = open ? 'block' : 'none';
     },
 
+    getLogoUrl() {
+      const raw = (this.state.settings && this.state.settings.logo_path) ? String(this.state.settings.logo_path).trim() : '';
+      if (!raw || raw.includes('logo-aa') || raw.startsWith('assets/img/logo-azzka.png')) {
+        return global.AZZKA_LOGO_FALLBACK || 'assets/img/logo-azzka.png?v=3.0.5';
+      }
+      return raw;
+    },
+
     updateBrandUI() {
       const s = this.state.settings;
       const name = s.store_name || 'AZZKA FOTOCOPY';
       const addr = s.store_address || 'Pusat Fotocopy, Percetakan & ATK';
-      const logo = s.logo_path || 'assets/img/logo-azzka.png';
+      const logo = this.getLogoUrl();
 
       ['sidebar-store-name', 'mobile-store-name'].forEach((id) => {
         const el = document.getElementById(id);
@@ -1265,7 +1274,7 @@
       return `
         <div class="receipt-paper ${is80 ? 'w80' : ''}">
           <div class="receipt-center">
-            ${showLogo ? `<img src="${this.esc(s.logo_path || 'assets/img/logo-azzka.png')}" alt="Logo" style="width:52px;height:52px;border-radius:10px;object-fit:contain;background:#fff;margin-bottom:4px;">` : ''}
+            ${showLogo ? `<img src="${this.esc(this.getLogoUrl())}" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Logo" style="width:52px;height:52px;border-radius:10px;object-fit:contain;background:#fff;margin-bottom:4px;">` : ''}
             <div style="font-size:15px;font-weight:800;letter-spacing:0.5px;">${this.esc(s.store_name || 'AZZKA FOTOCOPY')}</div>
             <div style="font-size:11px;font-weight:700;">${this.esc(s.store_address || 'Pusat Fotocopy, Percetakan & ATK')}</div>
             ${s.store_phone ? `<div style="font-size:11px;">Telp/WA: ${this.esc(s.store_phone)}</div>` : ''}
@@ -1480,7 +1489,7 @@
       vp.innerHTML = `
         <div class="ios-card hero-brand-card">
           <div style="display:flex;align-items:center;gap:14px;">
-            <img src="${this.esc(this.state.settings.logo_path || 'assets/img/logo-azzka.png')}" alt="AZZKA" class="hero-brand-logo">
+            <img src="${this.esc(this.getLogoUrl())}" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="AZZKA" class="hero-brand-logo">
             <div>
               <div style="font-size:21px;font-weight:800;letter-spacing:-0.02em;">${this.esc(this.state.settings.store_name || 'AZZKA FOTOCOPY')}</div>
               <div style="font-size:12.5px;font-weight:600;opacity:0.9;">📍 ${this.esc(this.state.settings.store_address || 'Pusat Fotocopy, Percetakan & ATK')}</div>

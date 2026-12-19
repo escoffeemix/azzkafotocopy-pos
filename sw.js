@@ -1,14 +1,14 @@
-const CACHE_NAME = 'azzka-fotocopy-v3.0.4';
+const CACHE_NAME = 'azzka-fotocopy-v3.0.5';
 const SHELL_ASSETS = [
   './',
   './index.php',
   './manifest.json',
-  './assets/css/ios-pos.css?v=3.0.4',
-  './assets/js/icons.js?v=3.0.4',
-  './assets/js/app.js?v=3.0.4',
-  './assets/js/voice-parser.js?v=3.0.4',
-  './assets/js/views-extra.js?v=3.0.4',
-  './assets/img/logo-azzka.png',
+  './assets/css/ios-pos.css?v=3.0.5',
+  './assets/js/icons.js?v=3.0.5',
+  './assets/js/app.js?v=3.0.5',
+  './assets/js/voice-parser.js?v=3.0.5',
+  './assets/js/views-extra.js?v=3.0.5',
+  './assets/img/logo-azzka.png?v=3.0.5',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
   './assets/img/apple-touch-icon.png'

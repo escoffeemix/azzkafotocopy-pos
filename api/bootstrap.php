@@ -26,6 +26,8 @@ try {
             'default_price_mode' => 'auto',
             'logo_path' => 'assets/img/logo-azzka.png',
         ];
+    } elseif (empty($settings['logo_path']) || strpos((string)$settings['logo_path'], 'logo-aa') !== false) {
+        $settings['logo_path'] = 'assets/img/logo-azzka.png';
     }
 
     $categories = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, id ASC')->fetchAll();

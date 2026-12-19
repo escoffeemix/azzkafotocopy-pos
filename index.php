@@ -2,6 +2,10 @@
 /**
  * AZZKA FOTOCOPY — Aplikasi Kasir iOS-Style Monochrome (Web, Tablet, HP & Android)
  */
+$logoPathDisk = __DIR__ . '/assets/img/logo-azzka.png';
+$logoInlineUri = is_file($logoPathDisk)
+    ? 'data:image/png;base64,' . base64_encode((string)file_get_contents($logoPathDisk))
+    : 'assets/img/logo-azzka.png?v=3.0.5';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -22,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="assets/css/ios-pos.css?v=3.0.4">
+  <link rel="stylesheet" href="assets/css/ios-pos.css?v=3.0.5">
 </head>
 <body>
   <!-- iOS Launch Splash Screen -->
@@ -30,7 +34,7 @@
     <div class="aa-splash-glow"></div>
     <div class="aa-splash-content">
       <div class="aa-splash-logo">
-        <img src="assets/img/logo-azzka.png" alt="AZZKA FOTOCOPY">
+        <img id="splash-logo-img" src="<?= htmlspecialchars($logoInlineUri, ENT_QUOTES, 'UTF-8') ?>" alt="AZZKA FOTOCOPY">
       </div>
       <div class="aa-splash-title">AZZKA FOTOCOPY</div>
       <div class="aa-splash-addr">PUSAT FOTOCOPY, PERCETAKAN &amp; ATK</div>
@@ -39,6 +43,9 @@
       </div>
     </div>
   </div>
+  <script>
+    window.AZZKA_LOGO_FALLBACK = (document.getElementById('splash-logo-img') && document.getElementById('splash-logo-img').src) || 'assets/img/logo-azzka.png?v=3.0.5';
+  </script>
 
   <!-- Dynamic Island Toast -->
   <div id="dynamic-toast" class="dynamic-toast" role="status" aria-live="polite">
@@ -61,7 +68,7 @@
     <aside id="ios-sidebar" class="ios-sidebar">
       <div class="brand-card">
         <div class="brand-logo-wrap">
-          <img id="sidebar-logo-img" src="assets/img/logo-azzka.png" alt="Logo AZZKA FOTOCOPY">
+          <img id="sidebar-logo-img" src="assets/img/logo-azzka.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Logo AZZKA FOTOCOPY">
         </div>
         <div class="brand-meta">
           <div id="sidebar-store-name" class="brand-title">AZZKA FOTOCOPY</div>
@@ -139,7 +146,7 @@
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
           <button class="ios-icon-btn" id="mobile-menu-btn" onclick="App.toggleDrawer(true)" aria-label="Buka Menu" style="display:none;" data-icon="menu"></button>
           <div class="mobile-brand-inline">
-            <img id="mobile-logo-img" src="assets/img/logo-azzka.png" alt="Azzka">
+            <img id="mobile-logo-img" src="assets/img/logo-azzka.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Azzka">
             <div style="min-width:0;">
               <div id="mobile-store-name" style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AZZKA FOTOCOPY</div>
               <div id="mobile-store-addr" style="font-size:9px;font-weight:600;color:var(--label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pusat Fotocopy, Percetakan &amp; ATK</div>
@@ -217,9 +224,9 @@
     .aa-svg { display: inline-block; vertical-align: middle; flex-shrink: 0; }
   </style>
 
-  <script src="assets/js/icons.js?v=3.0.4"></script>
-  <script src="assets/js/voice-parser.js?v=3.0.4"></script>
-  <script src="assets/js/app.js?v=3.0.4"></script>
-  <script src="assets/js/views-extra.js?v=3.0.4"></script>
+  <script src="assets/js/icons.js?v=3.0.5"></script>
+  <script src="assets/js/voice-parser.js?v=3.0.5"></script>
+  <script src="assets/js/app.js?v=3.0.5"></script>
+  <script src="assets/js/views-extra.js?v=3.0.5"></script>
 </body>
 </html>

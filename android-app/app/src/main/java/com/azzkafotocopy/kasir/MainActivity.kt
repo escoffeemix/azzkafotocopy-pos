@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
@@ -18,9 +21,16 @@ import android.print.PrintManager
 import android.speech.RecognizerIntent
 import android.text.TextUtils
 import android.util.Log
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.*
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,10 +48,15 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
+    private lateinit var splashOverlay: FrameLayout
+    private var splashHidden = false
+
     private val prefsName = "azzka_fotocopy_prefs"
     private val keyServerUrl = "server_url"
     private val keyUrlVersion = "server_url_version"
+    private val keyCacheVersion = "app_cache_version"
     private val currentUrlVersion = 2
+    private val currentCacheVersion = 3
     private val defaultUrl = "https://azzkafc.freedev.app/#pos"
     private var hasMainFrameError = false
 
@@ -73,6 +88,109 @@ class MainActivity : AppCompatActivity() {
         fileUploadCallback = null
     }
 
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
+
+    private fun buildNativeSplashOverlay(): FrameLayout {
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#F2F2F7"))
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            isClickable = true
+            isFocusable = true
+        }
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+        }
+
+        val logoWrap = FrameLayout(this).apply {
+            val size = dp(96)
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                bottomMargin = dp(18)
+            }
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.parseColor("#26000000"))
+            }
+            elevation = dp(8).toFloat()
+            clipToOutline = true
+        }
+
+        val logoView = ImageView(this).apply {
+            setImageResource(R.drawable.logo_azzka)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        logoWrap.addView(logoView)
+
+        val titleView = TextView(this).apply {
+            text = "AZZKA FOTOCOPY"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#111111"))
+            gravity = Gravity.CENTER
+        }
+
+        val subView = TextView(this).apply {
+            text = "PUSAT FOTOCOPY, PERCETAKAN & ATK"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#525256"))
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(20)
+            }
+        }
+
+        val spinner = ProgressBar(this).apply {
+            isIndeterminate = true
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+        }
+
+        box.addView(logoWrap)
+        box.addView(titleView)
+        box.addView(subView)
+        box.addView(spinner)
+        overlay.addView(box)
+        return overlay
+    }
+
+    private fun hideNativeSplash(immediate: Boolean = false) {
+        if (splashHidden) return
+        splashHidden = true
+        runOnUiThread {
+            if (immediate) {
+                splashOverlay.visibility = View.GONE
+            } else {
+                splashOverlay.animate()
+                    .alpha(0f)
+                    .setDuration(260)
+                    .withEndAction { splashOverlay.visibility = View.GONE }
+                    .start()
+            }
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,7 +199,7 @@ class MainActivity : AppCompatActivity() {
 
         swipeRefresh = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(0xFF111111.toInt())
-            layoutParams = ViewGroup.LayoutParams(
+            layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
@@ -94,7 +212,17 @@ class MainActivity : AppCompatActivity() {
         }
         swipeRefresh.addView(webView)
         swipeRefresh.setOnChildScrollUpCallback { _, _ -> true }
-        setContentView(swipeRefresh)
+
+        splashOverlay = buildNativeSplashOverlay()
+        val rootContainer = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            addView(swipeRefresh)
+            addView(splashOverlay)
+        }
+        setContentView(rootContainer)
 
         val settings = webView.settings
         settings.javaScriptEnabled = true
@@ -115,6 +243,13 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(webView, true)
+        }
+
+        // Bersihkan cache WebView lama sekali saat upgrade versi APK (mis. bekas SW v3.0.3)
+        val prefs = getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        if (prefs.getInt(keyCacheVersion, 0) < currentCacheVersion) {
+            webView.clearCache(true)
+            prefs.edit().putInt(keyCacheVersion, currentCacheVersion).apply()
         }
 
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
@@ -146,6 +281,20 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = false
                 CookieManager.getInstance().flush()
                 Log.i("AzzkaWebView", "Page finished: $url (hasError=$hasMainFrameError)")
+
+                if (url == null || url == "about:blank" || url.startsWith("data:")) {
+                    hideNativeSplash(immediate = true)
+                    return
+                }
+
+                // Tunggu sampai halaman kasir asli termuat (bukan halaman tantangan sementara server)
+                webView.evaluateJavascript(
+                    "(function(){return Boolean(document.getElementById('aa-splash-screen') || document.getElementById('view-viewport'));})()"
+                ) { result ->
+                    if (result == "true") {
+                        hideNativeSplash()
+                    }
+                }
             }
 
             override fun onReceivedHttpError(
@@ -244,6 +393,8 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        // Pengaman agar splash native tidak pernah tertahan terlalu lama
+        webView.postDelayed({ hideNativeSplash() }, 7000)
         loadCurrentServer()
     }
 
@@ -266,6 +417,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadCurrentServer() {
         val savedUrl = getSavedServerUrl()
         if (savedUrl.isBlank()) {
+            hideNativeSplash(immediate = true)
             showServerConfigDialog("Masukkan alamat server AZZKA FOTOCOPY (contoh: $defaultUrl)")
         } else {
             hasMainFrameError = false
@@ -307,6 +459,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showConnectionErrorPage(failingUrl: String, reason: String) {
+        hideNativeSplash(immediate = true)
         val safeUrl = TextUtils.htmlEncode(failingUrl)
         val safeReason = TextUtils.htmlEncode(reason)
         val html = """
