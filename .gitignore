@@ -7,3 +7,4 @@ android-app/.idea/
 *.iml
 .DS_Store
 Thumbs.db
+.vscode/sftp.json
