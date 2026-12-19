@@ -236,8 +236,8 @@
 
     getLogoUrl() {
       const raw = (this.state.settings && this.state.settings.logo_path) ? String(this.state.settings.logo_path).trim() : '';
-      if (!raw || raw.includes('logo-aa') || raw.startsWith('assets/img/logo-azzka.png')) {
-        return global.AZZKA_LOGO_FALLBACK || 'assets/img/logo-azzka.png?v=3.0.5';
+      if (!raw || raw.includes('logo-aa') || raw.startsWith('assets/img/logo-azzka.png') || raw.startsWith('assets/img/logo-brand.png')) {
+        return global.AZZKA_LOGO_FALLBACK || 'assets/img/logo-brand.png?v=3.0.5';
       }
       return raw;
     },

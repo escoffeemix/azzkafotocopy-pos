@@ -24,10 +24,10 @@ try {
             'auto_print' => 0,
             'tax_percent' => 0,
             'default_price_mode' => 'auto',
-            'logo_path' => 'assets/img/logo-azzka.png',
+            'logo_path' => 'assets/img/logo-brand.png',
         ];
-    } elseif (empty($settings['logo_path']) || strpos((string)$settings['logo_path'], 'logo-aa') !== false) {
-        $settings['logo_path'] = 'assets/img/logo-azzka.png';
+    } elseif (empty($settings['logo_path']) || strpos((string)$settings['logo_path'], 'logo-aa') !== false || $settings['logo_path'] === 'assets/img/logo-azzka.png') {
+        $settings['logo_path'] = 'assets/img/logo-brand.png';
     }
 
     $categories = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, id ASC')->fetchAll();

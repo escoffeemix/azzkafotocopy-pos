@@ -8,7 +8,7 @@ const SHELL_ASSETS = [
   './assets/js/app.js?v=3.0.5',
   './assets/js/voice-parser.js?v=3.0.5',
   './assets/js/views-extra.js?v=3.0.5',
-  './assets/img/logo-azzka.png?v=3.0.5',
+  './assets/img/logo-brand.png?v=3.0.5',
   './assets/img/icon-192.png',
   './assets/img/icon-512.png',
   './assets/img/apple-touch-icon.png'

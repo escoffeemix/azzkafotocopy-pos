@@ -2,10 +2,10 @@
 /**
  * AZZKA FOTOCOPY — Aplikasi Kasir iOS-Style Monochrome (Web, Tablet, HP & Android)
  */
-$logoPathDisk = __DIR__ . '/assets/img/logo-azzka.png';
+$logoPathDisk = __DIR__ . '/assets/img/logo-brand.png';
 $logoInlineUri = is_file($logoPathDisk)
     ? 'data:image/png;base64,' . base64_encode((string)file_get_contents($logoPathDisk))
-    : 'assets/img/logo-azzka.png?v=3.0.5';
+    : 'assets/img/logo-brand.png?v=3.0.5';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -44,7 +44,7 @@ $logoInlineUri = is_file($logoPathDisk)
     </div>
   </div>
   <script>
-    window.AZZKA_LOGO_FALLBACK = (document.getElementById('splash-logo-img') && document.getElementById('splash-logo-img').src) || 'assets/img/logo-azzka.png?v=3.0.5';
+    window.AZZKA_LOGO_FALLBACK = (document.getElementById('splash-logo-img') && document.getElementById('splash-logo-img').src) || 'assets/img/logo-brand.png?v=3.0.5';
   </script>
 
   <!-- Dynamic Island Toast -->
@@ -68,7 +68,7 @@ $logoInlineUri = is_file($logoPathDisk)
     <aside id="ios-sidebar" class="ios-sidebar">
       <div class="brand-card">
         <div class="brand-logo-wrap">
-          <img id="sidebar-logo-img" src="assets/img/logo-azzka.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Logo AZZKA FOTOCOPY">
+          <img id="sidebar-logo-img" src="assets/img/logo-brand.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Logo AZZKA FOTOCOPY">
         </div>
         <div class="brand-meta">
           <div id="sidebar-store-name" class="brand-title">AZZKA FOTOCOPY</div>
@@ -146,7 +146,7 @@ $logoInlineUri = is_file($logoPathDisk)
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
           <button class="ios-icon-btn" id="mobile-menu-btn" onclick="App.toggleDrawer(true)" aria-label="Buka Menu" style="display:none;" data-icon="menu"></button>
           <div class="mobile-brand-inline">
-            <img id="mobile-logo-img" src="assets/img/logo-azzka.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Azzka">
+            <img id="mobile-logo-img" src="assets/img/logo-brand.png?v=3.0.5" onerror="this.onerror=null;if(window.AZZKA_LOGO_FALLBACK)this.src=window.AZZKA_LOGO_FALLBACK;" alt="Azzka">
             <div style="min-width:0;">
               <div id="mobile-store-name" style="font-size:14.5px;font-weight:800;letter-spacing:-0.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AZZKA FOTOCOPY</div>
               <div id="mobile-store-addr" style="font-size:9px;font-weight:600;color:var(--label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pusat Fotocopy, Percetakan &amp; ATK</div>
